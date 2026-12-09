@@ -26,6 +26,7 @@ static_assert(__cplusplus >= 201703L, "Minimum of C++17 required.");
 
 // IWYU pragma: end_exports
 
+
 #if defined(__has_feature)
 #define GD_HAS_FEATURE(m_feature) __has_feature(m_feature)
 #else
@@ -344,3 +345,11 @@ constexpr bool is_fully_defined_v = is_fully_defined<T>::value;
 #define _GD_VARNAME_CONCAT_A_(m_a, m_b, m_c) _GD_VARNAME_CONCAT_B_(hello there, m_a##m_b##m_c)
 #define _GD_VARNAME_CONCAT_(m_a, m_b, m_c) _GD_VARNAME_CONCAT_A_(m_a, m_b, m_c)
 #define GD_UNIQUE_NAME(m_name) _GD_VARNAME_CONCAT_(m_name, _, __COUNTER__)
+
+// macros defined // ducnh1
+#ifndef THREADS_ENABLED
+#define THREADS_ENABLED
+#endif
+#ifndef DEBUG_ENABLED
+#define DEBUG_ENABLED
+#endif

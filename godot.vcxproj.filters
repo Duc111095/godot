@@ -32,6 +32,9 @@
     <ClInclude Include="core\os\time_enums.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="core\os\semaphore.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="CppProperties.json" />

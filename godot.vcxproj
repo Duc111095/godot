@@ -135,6 +135,7 @@
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">false</ExcludedFromBuild>
     </ClInclude>
     <ClInclude Include="core\error\error_macros.h" />
+    <ClInclude Include="core\os\semaphore.h" />
     <ClInclude Include="core\os\time_enums.h" />
     <ClInclude Include="core\typedefs.h" />
   </ItemGroup>
