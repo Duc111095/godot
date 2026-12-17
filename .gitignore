@@ -12,8 +12,7 @@
 *.sln
 *.vcxproj
 *.vcxproj.filters
-.gitignore
-.gitattributes
+CppProperties.json
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs
 

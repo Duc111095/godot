@@ -350,6 +350,7 @@ constexpr bool is_fully_defined_v = is_fully_defined<T>::value;
 #ifndef THREADS_ENABLED
 #define THREADS_ENABLED
 #endif
-#ifndef DEBUG_ENABLED
+#ifndef DEBUG_DISABLED
 #define DEBUG_ENABLED
+#define DEV_ENABLED
 #endif
