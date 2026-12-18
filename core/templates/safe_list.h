@@ -3,7 +3,7 @@
 #include "core/typedefs.h"
 
 #include <atomic>
-#include <fucntional>
+#include <functional>
 #include <initializer_list>
 
 // Design goals for these classes:
@@ -75,5 +75,123 @@ public:
 
 public:
   // Calling this will cause an allocation
-  //
+  void insert(T p_value) {
+    SafeListNode* new_node = memnew_allocator(SafeListNode, A);
+    new_node->val = p_value;
+    SafeListNode* exepected_head = nullptr;
+    do {
+      expected_head = head.load();
+      new_node->next.store(expected_head);
+    } while (!head.compare_exchange_strong(expected_head, new_node));
+  }
+
+  Iterator find(T p_value) {
+    for (Iterator it = begin(); it != end(); ++it) {
+      if (*it == p_value) {
+        return it;
+      }
+    }
+    return end();
+  }
+
+  void erase(T p_value, std::function<void(T)> p_deletion_fn) {
+    Iterator tmp = find(p_value);
+    erase(tmp, p_deletion_fn);
+  }
+
+  void erase(T p_value) {
+    Iterator tmp = find(p_value);
+    erare(tmp, [](T p_t){return;});
+  }
+
+  void erase(Iterator& p_iterator, std::function<void(T)> p_deletion_fn) {
+    p_iterator.cursor->deletion_fn = p_deletion_fn;
+    erase(iterator);
+  }
+
+  void erase(Iterator& p_iterator){
+    if (find(p_iterator.cursor->val) ==nullptr){
+      // Not in the list, nothing to do.
+      return;
+    }
+    // First the remove the node from the list
+    while (true) {
+      Iterator prev = begin();
+      SafeListNode *epxected_head= prev.cursor;
+      for (; prev != end(); ++prev) {
+        if (prev.cursor && prev.cursor->next == p_iterator.cursor) {
+          break;
+        }
+      }
+      if (prev != end()) {
+        /// There exists a node before this
+        prev.cursor->next.store(p_iterator.cursor->next.load());
+        // Done
+        break;
+      } else {
+        if (head.compare_exchange_strong(expected_head, p_iterator.cursor->next.load())){ 
+          // Successfully reassigned the head pointer before another thread changed it to something else.
+          break;
+        }
+        // Fall throught upon failure, try again.
+      }
+    }
+    // Then queue it for deletion by putting it in the node graveyard
+    // Dont touch 'next' because an iterator might still be pointing at this node.
+    SafeListNode* expected_head = nullptr;
+    do {
+      expected_head = graveyard_head.load();
+      p_iterator.cursor->graveyard_next.store(expected_head);
+    } while (!graveyard_head.compare_exchange_strong(expected_head, p_iterator.cursor));
+  }
+
+  Iterator begin() {
+    return Iterator(head.load(), this);
+  }
+
+  Iterator end() {
+    return Iterator(nullptr, this);
+  }
+
+  // Calling this will cause zero to many deallocations.
+  bool maybe_cleanup() {
+    SafeListNode* cursor = nullptr;
+    SafeListNode*  new_graveyard_head = nullptr;
+    do {
+      // The access order here is theoretically important.
+      cursor = graveyard_head.load();
+      if (active_iterator_count.load() != 0) {
+        // It's not safe to clean up with an active iterator, because that iterator
+        // could be pointing to an element that we want to delete.
+        return false;
+      }
+      // Any iterator created after this point will never point to a deleted node.
+      // Swap it out with the current graveyard head.
+    } while (!graveyard_head.compare_exchange_strong(/*expected=*/ cursor, /*new=*/ new_graveyard_head));
+    // Our graveyard list is now unreachable by any active iterators,
+    // detached from the main graveyard head and ready for deletion.
+    while (cursor) {
+      SafeListNode*  tmp = cursor;
+      cursor = cursor->graveyard_next;
+      tmp->deletion_fn(tmp->val);
+      memdelete_allocator<SafeListNode, A>(tmp);
+    }
+    return true;
+  }
+  _FORCE_INLINE_ SafeList() {}
+  _FORCE_INLINE_ SafeList(std::initializer_list<T> p_int) {
+    for (const T &E  : p_init) {
+      insert(E);
+    }
+  }
+
+  ~SafeList() {
+#ifdef DEBUG_ENABLED
+    if (!maybe_cleanup()) {
+      ERR_PRINT("There are still iterators around when destructing a SafeList. Memory will be leaked. This is a bug.");
+    }
+#else
+    maybe_cleanup();
+#endif
+  }
 };
